@@ -5,7 +5,7 @@ It's one self-contained HTML file: nothing to install, no server needed.
 
 **Live:** https://droogia.github.io/hive/
 
-**Version:** v1.1
+**Version:** v1.2
 
 ## Features
 
@@ -19,7 +19,8 @@ b) Learning aids
    - b.1) Legal destinations highlighted for the selected piece
    - b.2) Explanations when a piece can't move (pinned, gated, Queen not placed)
    - b.3) **Hint** button: shows what the AI would play in your place
-   - b.4) Built-in rules, insect guide and beginner tips
+   - b.4) Built-in quick start, full rules, insect guide and strategy section
+   - b.5) Technical section explaining how the AI works
 
 c) AI opponent: Easy / Medium / Hard (negamax with alpha-beta, iterative deepening on Hard)
 
@@ -42,5 +43,6 @@ Click a piece in your hand to place it, or one of your pieces on the board to mo
 
 ## Changelog
 
+- **v1.2** (2026-12-05): full rules, strategy and "How the AI works" sections in the side panel.
 - **v1.1** (2026-12-05): faint hex grid filling the visible board area; Light/Dark/Auto theme button.
 - **v1.0** (2026-12-05): first release.

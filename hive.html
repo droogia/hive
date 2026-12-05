@@ -164,6 +164,8 @@ summary{cursor:pointer;font-weight:700;font-size:20px;min-height:44px;display:fl
 #log li:nth-child(odd){background:color-mix(in srgb,var(--line) 35%,transparent)}
 #log li .n{color:var(--mute);display:inline-block;min-width:2.2em}
 p.r{margin:6px 0}
+#right h3{font-size:18px;margin:14px 0 4px;color:var(--honeyD)}
+#right code{font-size:16px}
 @media(max-width:1250px){#app{grid-template-columns:minmax(300px,360px) minmax(0,1fr)}#right{grid-column:1/-1;max-height:none}}
 @media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#boardWrap{min-height:70vh;order:-1}h1{font-size:28px}}
 </style>
@@ -184,12 +186,79 @@ p.r{margin:6px 0}
     <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-S" x="-50" y="-50" width="100" height="100"/></svg><div><b>Spider ×2</b>Slides exactly 3 spaces around the hive, never going back over the same space.</div></div>
     <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-A" x="-50" y="-50" width="100" height="100"/></svg><div><b>Soldier Ant ×3</b>Slides any number of spaces around the outside of the hive. The most mobile piece.</div></div>
   </details>
-  <details><summary>Beginner tips</summary>
-    <p class="r">• Get your Queen out early (turn 2 or 3) so your pieces can move.</p>
-    <p class="r">• Keep your Queen able to slide; don't box her in with your own pieces — they count too.</p>
-    <p class="r">• Pin enemy pieces: a piece that would split the hive if moved is stuck. Ants are great at pinning.</p>
-    <p class="r">• A Beetle sitting on the enemy Queen freezes her.</p>
-    <p class="r">• Use <b>Hint</b> to see what the AI would play in your place.</p>
+  <details><summary>Full rules</summary>
+    <h3>Pieces and setup</h3>
+    <p class="r">Each player has 11 pieces: 1 Queen Bee, 2 Beetles, 3 Grasshoppers, 2 Spiders, 3 Soldier Ants. There is no board: the pieces themselves form the playing area, called the <em>hive</em>. White moves first, then players alternate.</p>
+    <h3>Placing</h3>
+    <p class="r">1. White's first piece goes anywhere; Black's first piece must touch it.</p>
+    <p class="r">2. From then on, a newly placed piece must touch at least one of your own pieces and must not touch any opponent piece — not even at one side.</p>
+    <p class="r">3. Only the <em>top</em> piece of a stack counts: a stack topped by your Beetle counts as yours for placing.</p>
+    <p class="r">4. Once placed, a piece is never removed from the game; it may only move.</p>
+    <h3>The Queen</h3>
+    <p class="r">5. Your Queen Bee must be placed by your 4th placement at the latest. If she isn't down after three placements, the fourth must be her.</p>
+    <p class="r">6. Until your Queen is placed you can't move any piece — only place new ones.</p>
+    <p class="r">7. Tournament variant (option): the Queen may not be your very first placement.</p>
+    <h3>Moving</h3>
+    <p class="r">8. <b>One Hive:</b> the hive must stay a single connected group at all times, including <em>during</em> a move. A piece whose removal would split the hive is pinned.</p>
+    <p class="r">9. <b>Freedom to move:</b> a sliding piece moves from space to space; it can't pass between two pieces that block a narrow gap (a "gate"). Grasshoppers jump and Beetles climb, so they ignore normal gates — but a Beetle can't climb through a gap between two stacks taller than both where it starts and where it ends.</p>
+    <p class="r">10. Sliding pieces must stay in contact with the hive while moving: they travel around its edge, never across open space.</p>
+    <p class="r">11. A piece that has a Beetle on top of it can't move at all.</p>
+    <p class="r">12. A piece must end its move in a different space from where it started.</p>
+    <h3>The insects in detail</h3>
+    <p class="r"><b>Queen Bee</b> — slides exactly one space.</p>
+    <p class="r"><b>Beetle</b> — moves exactly one space, onto empty ground or on top of any piece or stack. On top, it can move from stack to stack or step back down. Beetles can stack on Beetles.</p>
+    <p class="r"><b>Grasshopper</b> — jumps in one of the six straight directions over at least one piece, landing on the first empty space. It can't jump over a gap and can fill spaces sliders can't reach.</p>
+    <p class="r"><b>Spider</b> — slides exactly three spaces, always touching the hive, never visiting the same space twice in one move.</p>
+    <p class="r"><b>Soldier Ant</b> — slides any number of spaces around the hive, obeying gates.</p>
+    <h3>Ending the game</h3>
+    <p class="r">13. A Queen is surrounded when all six neighbouring spaces are occupied, by pieces of any colour. That player loses.</p>
+    <p class="r">14. If one move surrounds both Queens, the game is a draw.</p>
+    <p class="r">15. If you have no legal placement or move, you pass. You may never pass voluntarily.</p>
+    <p class="r">16. In this app, the same position occurring three times is also a draw (it stops endless shuffling).</p>
+  </details>
+  <details><summary>Strategy</summary>
+    <h3>Opening</h3>
+    <p class="r">• Place your Queen early — turn 2 or 3. Until she's down you can't move, and you'll fall behind in tempo.</p>
+    <p class="r">• Don't rush all your Ants out at once, but get at least one into play early: an Ant can pin enemy pieces anywhere around the hive.</p>
+    <p class="r">• Keep your Queen able to slide. A Queen with an open path can escape a tightening ring.</p>
+    <h3>Mobility is everything</h3>
+    <p class="r">• Hive is mostly a battle of mobility: the side with more free pieces usually wins. Count how many of your pieces can actually move.</p>
+    <p class="r">• <b>Pinning:</b> place or move a piece so that an enemy piece becomes an articulation point (moving it would split the hive) — it's frozen.</p>
+    <p class="r">• <b>Blocking:</b> an Ant parked in a gap or next to an enemy piece can stop it sliding, and freezes it if it's the only exit.</p>
+    <p class="r">• Pieces in hand are reserves: you can only place them on your own side, so keep a "placement spot" open next to your pieces.</p>
+    <h3>Attacking the Queen</h3>
+    <p class="r">• Remember that your own pieces count when surrounding the enemy Queen — and around your own. Don't fill the spaces next to your Queen yourself.</p>
+    <p class="r">• Grasshoppers are finishers: they can drop into an otherwise unreachable space next to the Queen.</p>
+    <p class="r">• A Beetle on top of the enemy Queen freezes her and makes the stack count as yours for placing — very strong. Your opponent will try to dislodge it with their own Beetle.</p>
+    <p class="r">• Five pieces around a Queen plus one open space that nothing can reach is not a win. Plan which piece fills the last gap.</p>
+    <h3>Defending</h3>
+    <p class="r">• If your Queen is getting surrounded, freeing one neighbour (moving a piece away) is often better than counterattacking.</p>
+    <p class="r">• Watch for enemy Grasshoppers lined up with a hole next to your Queen.</p>
+    <p class="r">• Use <b>Hint</b> to see what the AI would play in your place, and <b>Undo</b> to try alternatives.</p>
+  </details>
+  <details><summary>How the AI works</summary>
+    <h3>Board representation</h3>
+    <p class="r">The hive is stored as a map from hex cell to a <em>stack</em> (array) of pieces, bottom first. Cells use axial coordinates (q, r) packed into one integer, <code>(q+64)·128 + (r+64)</code>, so the six neighbours are just fixed offsets: +128, +127, −1, −128, −127, +1, listed in circular order. Moves are made and undone in place (<code>play</code> / <code>undo</code>), so the search never copies the board.</p>
+    <h3>Move generation</h3>
+    <p class="r">• <b>One Hive:</b> pinned pieces are found with Tarjan's articulation-point algorithm (a depth-first search over the occupied cells). A single-height piece on an articulation point can't move.</p>
+    <p class="r">• <b>Sliding and gates:</b> moving from cell A to neighbour B, the two cells adjacent to both are checked; the slide is legal only if exactly one of them is occupied — both occupied means a gate, neither means losing contact with the hive. The moving piece is lifted off the board first.</p>
+    <p class="r">• Ant: breadth-first search over legal slides. Spider: depth-first search of exactly three slides without revisiting. Grasshopper: scan each direction. Beetle: compares stack heights — blocked only if both shared neighbours are taller than both the start (after lifting) and the destination.</p>
+    <p class="r">• Placements: every empty cell next to a friendly top piece and not next to an enemy top piece, for each piece type you hold, with the Queen-deadline and tournament rules applied.</p>
+    <h3>Search</h3>
+    <p class="r">The AI uses <b>negamax with alpha-beta pruning</b>: it explores its moves, the replies to them, and so on, assuming both sides play the best move by the evaluation, and skips branches that can't change the result. Moves are sorted first by a quick guess (moves toward the enemy Queen first, crowding its own Queen last), which makes pruning much more effective.</p>
+    <p class="r">• <b>Easy:</b> looks 1 move ahead and adds random noise (up to 14 points) to each score, so it often picks a weaker move.</p>
+    <p class="r">• <b>Medium:</b> looks 2 plies ahead (its move and your reply) with small noise (3 points) for variety.</p>
+    <p class="r">• <b>Hard:</b> iterative deepening — depth 1, then 2, 3, 4 — reusing the best move so far as the first one tried, until about 2.6 s are used up. A win found early stops the search.</p>
+    <p class="r">• <b>Hint</b> runs the same search for your side.</p>
+    <h3>Evaluation</h3>
+    <p class="r">At the end of each searched line the position gets a score from the side to move:</p>
+    <p class="r">• <b>Queen pressure:</b> occupied neighbours of each Queen, through an increasing table 0, 4, 10, 20, 38, 70 — the fifth neighbour matters far more than the first. Danger to its own Queen is weighted 15% more than pressure on yours (a slightly defensive style).</p>
+    <p class="r">• <b>Mobility:</b> each piece that isn't pinned or covered adds a value by type — Ant 3.5, Beetle 2.5, Grasshopper 2, Spider 1.5, Queen 1 — times 2.</p>
+    <p class="r">• <b>Bonuses:</b> +18 for a Beetle sitting on the enemy Queen; +6 if its own Queen can still move.</p>
+    <p class="r">• <b>Development:</b> +4 per piece on the board and +3 per Ant placed, so it doesn't shuffle the Queen instead of bringing pieces in.</p>
+    <p class="r">• A surrounded Queen is scored as ±10000, adjusted by depth so the AI prefers the fastest win and the slowest loss.</p>
+    <h3>Limits</h3>
+    <p class="r">There is no opening book, no memory of positions already searched (transposition table) and no learning, and the search can't see past its depth limit: a threat 5 plies away is invisible to it. It also runs in the page's main thread, so the page pauses briefly while it thinks. That's why it's a sparring partner, not a strong player.</p>
   </details>
   <h2>Moves</h2>
   <ol id="log"></ol>
