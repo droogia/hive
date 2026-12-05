@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hive vs AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly game table, patient teacher
+   IDEA: a tabletop with bakelite hex tiles, the rulebook open beside it
+   PICTURE: the live board itself, big, centre stage
+   COLOUR and TYPE: honey accent on a deep table green / linen by day; Lexend, large for 4K
+   LAYOUT: controls + hands left, board centre, rules + log right */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe7d6,#121a17);--table:light-dark(#d9ccb0,#1b2722);--panel:light-dark(#fbf7ee,#18221e);
+--ink:light-dark(#2a241a,#ece6d8);--mute:light-dark(#6b604c,#a9a291);--line:light-dark(#cdbf9f,#2f3d36);
+--honey:#e8a317;--honeyD:light-dark(#9a6a00,#f4bf4a);--ok:light-dark(#2e8a4a,#5fd17f);--hint:light-dark(#0a7fa8,#4cc7f0);--warn:light-dark(#b8431c,#ff8a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Lexend,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr) minmax(300px,400px);gap:16px;padding:16px;min-height:100vh}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px;font-weight:700}
+h1 span{color:var(--honeyD)}
+h2{font-size:21px;margin:18px 0 8px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{display:grid;gap:4px;margin:8px 0}
+.field label{color:var(--mute);font-size:16px}
+select,.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px 12px}
+.btn{cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--honey)}
+.btn.main{background:var(--honey);border-color:var(--honey);color:#231800}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--hint);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;margin:8px 0;cursor:pointer}
+.chk input{width:22px;height:22px}
+#status{font-size:20px;font-weight:500;padding:12px 14px;border-radius:10px;background:var(--bg);border-left:6px solid var(--honey);margin-top:14px;min-height:56px}
+#status.warn{border-color:var(--warn)}#status.ok{border-color:var(--ok)}
+#explain{color:var(--mute);margin:10px 2px 0;font-size:17px}
+.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.tile{position:relative;border:2px solid transparent;border-radius:10px;background:none;padding:2px;cursor:pointer;min-height:64px}
+.tile svg{width:100%;height:auto;display:block}
+.tile .n{position:absolute;right:2px;bottom:0;font-weight:700;font-size:17px;background:var(--panel);border-radius:8px;padding:0 6px;border:1px solid var(--line)}
+.tile.sel{border-color:var(--honey);background:color-mix(in srgb,var(--honey) 18%,transparent)}
+.tile.off{opacity:.3;cursor:default}
+.tile.gone{opacity:.12;cursor:default}
+.qbar{display:flex;gap:4px;margin:4px 0 0}
+.qbar i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.qbar i.on{background:var(--warn);border-color:var(--warn)}
+.who{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-weight:700}
+.who small{font-weight:400;color:var(--mute)}
+</style>
+<div id="app">
+<aside class="pane" id="left">
+  <h1>Hive <span>vs AI</span></h1>
+  <p class="sub">Surround the enemy Queen Bee to win. White moves first.</p>
+  <div class="row">
+    <div class="field" style="flex:1"><label for="side">You play</label>
+      <select id="side"><option value="w">White</option><option value="b">Black</option></select></div>
+    <div class="field" style="flex:1"><label for="level">AI strength</label>
+      <select id="level"><option value="1">Easy</option><option value="2" selected>Medium</option><option value="3">Hard</option></select></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="tourn"> Tournament rule: no Queen on your first placement</label>
+  <div class="row" style="margin-top:6px">
+    <button class="btn main" id="newg">New game</button>
+    <button class="btn" id="undo">Undo</button>
+    <button class="btn" id="hintb">Hint</button>
+  </div>
+  <div id="status">Loading…</div>
+  <div id="explain"></div>
+  <div class="who"><span id="aiName">AI — Black</span><small id="aiQ"></small></div>
+  <div class="qbar" id="aiQbar"></div>
+  <div class="hand" id="aiHand"></div>
+  <div class="who"><span id="meName">You — White</span><small id="meQ"></small></div>
+  <div class="qbar" id="meQbar"></div>
+  <div class="hand" id="meHand"></div>
+</aside>
+
+<style>
+#boardWrap{position:relative;min-height:520px;border-radius:14px;border:1px solid var(--line);
+ background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--table) 70%,#fff 8%),var(--table) 70%);overflow:hidden}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#board .pc{cursor:pointer}
+#board .tg{cursor:pointer}
+#board .tg polygon{fill:color-mix(in srgb,var(--ok) 28%,transparent);stroke:var(--ok);stroke-width:3;stroke-dasharray:8 6}
+#board .tg:hover polygon{fill:color-mix(in srgb,var(--ok) 50%,transparent)}
+#board .tg.hint polygon{stroke:var(--hint);fill:color-mix(in srgb,var(--hint) 35%,transparent);stroke-dasharray:none;stroke-width:5}
+#over{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--honey);border-radius:14px;padding:14px 22px;font-size:26px;font-weight:700;text-align:center;display:none;box-shadow:0 10px 30px #0005}
+#over small{display:block;font-size:17px;font-weight:400;color:var(--mute)}
+#think{position:absolute;right:14px;bottom:12px;font-size:18px;color:var(--mute);display:none}
+#think::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--honey);margin-right:8px;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{opacity:.25}to{opacity:1}}
+</style>
+<main id="boardWrap">
+  <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Hive board">
+    <defs>
+      <linearGradient id="tw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e4d8bd"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#111113"/></linearGradient>
+      <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>
+      <!-- insect glyphs, drawn for this page -->
+      <symbol id="g-Q" viewBox="-50 -50 100 100">
+        <path d="M-5 -26 Q-12 -40 -18 -38 M5 -26 Q12 -40 18 -38" stroke="#5b4300" stroke-width="3" fill="none"/>
+        <ellipse cx="0" cy="6" rx="16" ry="25" fill="#f2b705" stroke="#3a2a00" stroke-width="3"/>
+        <path d="M-15 -1H15M-14 11H14M-10 22H10" stroke="#3a2a00" stroke-width="5"/>
+        <circle cx="0" cy="-22" r="9" fill="#3a2a00"/>
+        <ellipse cx="-20" cy="-8" rx="17" ry="9" transform="rotate(-30 -20 -8)" fill="#e6f6ff" stroke="#5f8ba3" stroke-width="2" opacity=".9"/>
+        <ellipse cx="20" cy="-8" rx="17" ry="9" transform="rotate(30 20 -8)" fill="#e6f6ff" stroke="#5f8ba3" stroke-width="2" opacity=".9"/>
+      </symbol>
+      <symbol id="g-B" viewBox="-50 -50 100 100">
+        <g stroke="#8e5bd6" stroke-width="4" fill="none" stroke-linecap="round">
+          <path d="M-17 -4L-31 -12M-18 8L-33 8M-16 20L-29 31M17 -4L31 -12M18 8L33 8M16 20L29 31M-4 -28L-11 -38M4 -28L11 -38"/></g>
+        <circle cx="0" cy="-22" r="9" fill="#4d2b80" stroke="#2a1648" stroke-width="2"/>
+        <ellipse cx="0" cy="8" rx="20" ry="25" fill="#8e5bd6" stroke="#2a1648" stroke-width="3"/>
+        <path d="M0 -15V32" stroke="#2a1648" stroke-width="3"/>
+        <ellipse cx="-8" cy="0" rx="4" ry="8" fill="#fff" opacity=".35"/>
+      </symbol>
+      <symbol id="g-G" viewBox="-50 -50 100 100">
+        <g stroke="#3fae49" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-6 6L-27 -10L-22 36M6 6L27 -10L22 36M-6 -10L-18 -2M6 -10L18 -2M-3 -30Q-14 -44 -24 -42M3 -30Q14 -44 24 -42"/></g>
+        <ellipse cx="0" cy="6" rx="10" ry="29" fill="#3fae49" stroke="#14501c" stroke-width="3"/>
+        <circle cx="0" cy="-26" r="8" fill="#2a8034" stroke="#14501c" stroke-width="2"/>
+        <path d="M0 -14V30" stroke="#14501c" stroke-width="2"/>
+      </symbol>
+      <symbol id="g-S" viewBox="-50 -50 100 100">
+        <g stroke="#b5523b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-6 -12L-24 -26L-30 -40M-7 -9L-28 -12L-40 -22M-7 -6L-28 4L-38 16M-6 -3L-22 16L-26 34M6 -12L24 -26L30 -40M7 -9L28 -12L40 -22M7 -6L28 4L38 16M6 -3L22 16L26 34"/></g>
+        <circle cx="0" cy="16" r="17" fill="#b5523b" stroke="#4a1a10" stroke-width="3"/>
+        <circle cx="0" cy="-9" r="10" fill="#7d2f1f" stroke="#4a1a10" stroke-width="2"/>
+        <path d="M-6 10L0 22L6 10" stroke="#4a1a10" stroke-width="3" fill="none"/>
+      </symbol>
+      <symbol id="g-A" viewBox="-50 -50 100 100">
+        <g stroke="#2f7fd8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-5 -8L-22 -20L-30 -18M-6 -4L-26 -2L-34 6M-5 0L-20 14L-24 26M5 -8L22 -20L30 -18M6 -4L26 -2L34 6M5 0L20 14L24 26M-3 -30L-12 -42L-20 -40M3 -30L12 -42L20 -40"/></g>
+        <circle cx="0" cy="-24" r="9" fill="#1d5aa0" stroke="#0c2c55" stroke-width="2"/>
+        <ellipse cx="0" cy="-5" rx="7" ry="9" fill="#2f7fd8" stroke="#0c2c55" stroke-width="2"/>
+        <ellipse cx="0" cy="20" rx="12" ry="16" fill="#2f7fd8" stroke="#0c2c55" stroke-width="3"/>
+      </symbol>
+    </defs>
+    <g id="layer"></g>
+  </svg>
+  <div id="over"></div>
+  <div id="think">AI is thinking…</div>
+</main>
+
+<style>
+#right{overflow:auto;max-height:calc(100vh - 32px)}
+details{border-top:1px solid var(--line);padding:6px 0}
+summary{cursor:pointer;font-weight:700;font-size:20px;min-height:44px;display:flex;align-items:center}
+.bug{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:start;margin:10px 0}
+.bug svg{width:54px;height:54px}
+.bug b{display:block}
+#log{margin:0;padding-left:0;list-style:none;font-size:17px;max-height:360px;overflow:auto}
+#log li{padding:3px 6px;border-radius:6px}
+#log li:nth-child(odd){background:color-mix(in srgb,var(--line) 35%,transparent)}
+#log li .n{color:var(--mute);display:inline-block;min-width:2.2em}
+p.r{margin:6px 0}
+@media(max-width:1250px){#app{grid-template-columns:minmax(300px,360px) minmax(0,1fr)}#right{grid-column:1/-1;max-height:none}}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#boardWrap{min-height:70vh;order:-1}h1{font-size:28px}}
+</style>
+<aside class="pane" id="right">
+  <details open><summary>How to play — the basics</summary>
+    <p class="r"><b>Goal:</b> completely surround the opponent's Queen Bee on all 6 sides — with pieces of <em>either</em> colour. If both Queens get surrounded by the same move, it's a draw.</p>
+    <p class="r"><b>Your turn:</b> either <em>place</em> a new piece from your hand, or <em>move</em> one of your pieces already on the board.</p>
+    <p class="r"><b>Placing:</b> a new piece must touch at least one of your own pieces and must not touch any enemy piece (the very first two placements are exempt).</p>
+    <p class="r"><b>Queen deadline:</b> your Queen must be placed by your 4th placement. You can't move any piece until your Queen is on the board.</p>
+    <p class="r"><b>One Hive:</b> the pieces must always form a single connected group — you can't move a piece if lifting it would split the hive.</p>
+    <p class="r"><b>Freedom to move:</b> sliding pieces can't squeeze through a gap between two pieces that are touching each other.</p>
+    <p class="r"><b>No moves?</b> You pass. The game also ends in a draw if the same position occurs 3 times.</p>
+  </details>
+  <details open><summary>The insects</summary>
+    <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-Q" x="-50" y="-50" width="100" height="100"/></svg><div><b>Queen Bee ×1</b>Slides one space. Protect her — losing her loses the game.</div></div>
+    <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-B" x="-50" y="-50" width="100" height="100"/></svg><div><b>Beetle ×2</b>Moves one space, but can also climb <em>on top</em> of the hive. A piece with a Beetle on top can't move, and the stack counts as the Beetle's colour for placing.</div></div>
+    <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-G" x="-50" y="-50" width="100" height="100"/></svg><div><b>Grasshopper ×3</b>Jumps in a straight line over one or more pieces to the first empty space. Ignores gaps.</div></div>
+    <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-S" x="-50" y="-50" width="100" height="100"/></svg><div><b>Spider ×2</b>Slides exactly 3 spaces around the hive, never going back over the same space.</div></div>
+    <div class="bug"><svg viewBox="-50 -50 100 100"><use href="#g-A" x="-50" y="-50" width="100" height="100"/></svg><div><b>Soldier Ant ×3</b>Slides any number of spaces around the outside of the hive. The most mobile piece.</div></div>
+  </details>
+  <details><summary>Beginner tips</summary>
+    <p class="r">• Get your Queen out early (turn 2 or 3) so your pieces can move.</p>
+    <p class="r">• Keep your Queen able to slide; don't box her in with your own pieces — they count too.</p>
+    <p class="r">• Pin enemy pieces: a piece that would split the hive if moved is stuck. Ants are great at pinning.</p>
+    <p class="r">• A Beetle sitting on the enemy Queen freezes her.</p>
+    <p class="r">• Use <b>Hint</b> to see what the AI would play in your place.</p>
+  </details>
+  <h2>Moves</h2>
+  <ol id="log"></ol>
+</aside>
+</div>
+
+<script>
+{
+// ================= ENGINE =================
+const D=[128,127,-1,-128,-127,1];           // axial (q,r) packed as (q+64)*128+(r+64); neighbours in circular order
+const ORIGIN=64*128+64;
+const TOTAL={Q:1,B:2,G:3,S:2,A:3};
+const NAME={Q:'Queen',B:'Beetle',G:'Grasshopper',S:'Spider',A:'Ant'};
+const opp=c=>c==='w'?'b':'w';
+const qOf=k=>(k>>7)-64, rOf=k=>(k&127)-64;
+
+class Game{
+  constructor(tourn){this.board=new Map();this.hand={w:{...TOTAL},b:{...TOTAL}};this.turn='w';this.placed={w:0,b:0};this.queen={w:-1,b:-1};this.tourn=tourn;this.hist=[];}
+  h(k){const s=this.board.get(k);return s?s.length:0}
+  top(k){const s=this.board.get(k);return s?s[s.length-1]:null}
+  play(m){const c=this.turn;
+    if(m.t==='p'){const id=c+m.p+(m.p==='Q'?'':(TOTAL[m.p]-this.hand[c][m.p]+1));this.hand[c][m.p]--;this.board.set(m.to,[id]);this.placed[c]++;if(m.p==='Q')this.queen[c]=m.to;m.id=id;}
+    else if(m.t==='m'){const s=this.board.get(m.from);const id=s.pop();if(!s.length)this.board.delete(m.from);let d=this.board.get(m.to);if(!d){d=[];this.board.set(m.to,d);}d.push(id);if(id[1]==='Q')this.queen[id[0]]=m.to;m.id=id;}
+    this.turn=opp(c);this.hist.push(m);}
+  undo(){const m=this.hist.pop();const c=this.turn=opp(this.turn);
+    if(m.t==='p'){this.board.delete(m.to);this.hand[c][m.p]++;this.placed[c]--;if(m.p==='Q')this.queen[c]=-1;}
+    else if(m.t==='m'){const d=this.board.get(m.to);const id=d.pop();if(!d.length)this.board.delete(m.to);let s=this.board.get(m.from);if(!s){s=[];this.board.set(m.from,s);}s.push(id);if(id[1]==='Q')this.queen[id[0]]=m.from;}}
+  articulation(){const ap=new Set();if(this.board.size<3)return ap;const disc=new Map(),low=new Map();let t=0;const B=this.board;
+    const dfs=(u,p)=>{disc.set(u,t);low.set(u,t);t++;let ch=0;
+      for(const d of D){const v=u+d;if(!B.has(v))continue;
+        if(!disc.has(v)){ch++;dfs(v,u);low.set(u,Math.min(low.get(u),low.get(v)));if(p!==-1&&low.get(v)>=disc.get(u))ap.add(u);}
+        else if(v!==p)low.set(u,Math.min(low.get(u),disc.get(v)));}
+      if(p===-1&&ch>1)ap.add(u);};
+    dfs(B.keys().next().value,-1);return ap;}
+  canSlide(from,i){const to=from+D[i];if(this.board.has(to))return false;return this.board.has(from+D[(i+5)%6])!==this.board.has(from+D[(i+1)%6]);}
+  slides(k){const r=[];for(let i=0;i<6;i++)if(this.canSlide(k,i))r.push(k+D[i]);return r;}
+  ant(k){const seen=new Set([k]),q=[k],r=[];while(q.length){const c=q.shift();for(let i=0;i<6;i++){if(!this.canSlide(c,i))continue;const n=c+D[i];if(seen.has(n))continue;seen.add(n);r.push(n);q.push(n);}}return r;}
+  spider(k){const out=new Set(),path=[k];const go=(c,dep)=>{if(dep===3){out.add(c);return;}for(let i=0;i<6;i++){if(!this.canSlide(c,i))continue;const n=c+D[i];if(path.includes(n))continue;path.push(n);go(n,dep+1);path.pop();}};go(k,0);out.delete(k);return[...out];}
+  hopper(k){const r=[];for(const d of D){let n=k+d;if(!this.board.has(n))continue;while(this.board.has(n))n+=d;r.push(n);}return r;}
+  beetle(k){const r=[],hf=this.h(k);for(let i=0;i<6;i++){const to=k+D[i],ht=this.h(to),h1=this.h(k+D[(i+5)%6]),h2=this.h(k+D[(i+1)%6]);
+      if(hf===0&&ht===0){if((h1>0)!==(h2>0))r.push(to);}else if(Math.min(h1,h2)<=Math.max(hf,ht))r.push(to);}return r;}
+  dests(k){const s=this.board.get(k);const id=s.pop();if(!s.length)this.board.delete(k);let r;
+    switch(id[1]){case'Q':r=this.slides(k);break;case'B':r=this.beetle(k);break;case'G':r=this.hopper(k);break;case'S':r=this.spider(k);break;default:r=this.ant(k);}
+    if(!s.length)this.board.set(k,s);s.push(id);return r;}
+  placeTypes(c){const hd=this.hand[c];let t=Object.keys(hd).filter(x=>hd[x]>0);
+    if(this.queen[c]<0&&this.placed[c]===3)t=t.filter(x=>x==='Q');
+    if(this.tourn&&this.placed[c]===0)t=t.filter(x=>x!=='Q');return t;}
+  placeCells(c){if(this.board.size===0)return[ORIGIN];
+    if(this.board.size===1){const k=this.board.keys().next().value;return D.map(d=>k+d);}
+    const ok=[],chk=new Set();
+    for(const[k,s]of this.board){if(s[s.length-1][0]!==c)continue;
+      for(const d of D){const n=k+d;if(this.board.has(n)||chk.has(n))continue;chk.add(n);let good=true;
+        for(const d2 of D){const s2=this.board.get(n+d2);if(s2&&s2[s2.length-1][0]!==c){good=false;break;}}if(good)ok.push(n);}}
+    return ok;}
+  pinned(k){const s=this.board.get(k);return s.length===1&&this.articulation().has(k);}
+  legal(){const c=this.turn,res=[];const types=this.placeTypes(c);
+    if(types.length){const cells=this.placeCells(c);for(const p of types)for(const to of cells)res.push({t:'p',p,to});}
+    if(this.queen[c]>=0){const ap=this.articulation();for(const k of [...this.board.keys()]){const s=this.board.get(k);if(s[s.length-1][0]!==c)continue;if(s.length===1&&ap.has(k))continue;for(const to of this.dests(k))res.push({t:'m',from:k,to});}}
+    if(!res.length)res.push({t:'pass'});return res;}
+  surr(c){const q=this.queen[c];if(q<0)return 0;let n=0;for(const d of D)if(this.board.has(q+d))n++;return n;}
+  result(){const w=this.surr('w')===6,b=this.surr('b')===6;if(w&&b)return'draw';if(w)return'b';if(b)return'w';return null;}
+  key(){return this.turn+[...this.board].map(([k,s])=>k+':'+s.join(',')).sort().join('|');}
+  // ---- evaluation, from the side to move ----
+  evaluate(){const me=this.turn,op=opp(me),ap=this.articulation();const mob={w:0,b:0},bonus={w:0,b:0};
+    const W={Q:1,B:2.5,G:2,S:1.5,A:3.5};
+    for(const[k,s]of this.board){const id=s[s.length-1],col=id[0];
+      if(this.queen[col]>=0&&!(s.length===1&&ap.has(k)))mob[col]+=W[id[1]];
+      if(s.length>1)for(let i=0;i<s.length-1;i++)if(s[i][1]==='Q'&&s[i][0]!==col)bonus[col]+=18;}
+    for(const c of['w','b']){const q=this.queen[c];if(q<0)continue;const s=this.board.get(q);
+      if(s.length===1&&!ap.has(q)&&this.dests(q).length)bonus[c]+=6;}
+    const SUR=[0,4,10,20,38,70,0];
+    const dev=c=>this.placed[c]*4+(3-this.hand[c].A)*3;
+    return SUR[this.surr(op)]-1.15*SUR[this.surr(me)]+2*(mob[me]-mob[op])+bonus[me]-bonus[op]+dev(me)-dev(op);}
+}
+
+// ---- search ----
+const ABORT={};
+function orderScore(g,m){const oq=g.queen[opp(g.turn)],mq=g.queen[g.turn];let s=0;
+  if(m.t==='pass')return 0;
+  const adj=(a,b)=>b>=0&&D.some(d=>a+d===b);
+  if(m.to===oq)s+=30;if(adj(m.to,oq))s+=12;
+  if(m.t==='m'&&adj(m.from,oq))s-=6;
+  if(adj(m.to,mq))s-=5;if(m.t==='m'&&adj(m.from,mq))s+=4;
+  if(m.t==='p')s+=m.p==='A'?3:1;return s;}
+function think(g,level,forHint){
+  const t0=performance.now(),budget=level===3?2600:1e9;let nodes=0;const base=g.hist.length;
+  const nm=(depth,a,b,ply)=>{
+    if((++nodes&255)===0&&performance.now()-t0>budget)throw ABORT;
+    const r=g.result();if(r){if(r==='draw')return 0;return r===g.turn?10000-ply:-(10000-ply);}
+    if(depth===0)return g.evaluate();
+    const ms=g.legal();ms.sort((x,y)=>orderScore(g,y)-orderScore(g,x));
+    let best=-1e9;for(const m of ms){g.play(m);const v=-nm(depth-1,-b,-a,ply+1);g.undo();if(v>best)best=v;if(v>a)a=v;if(a>=b)break;}return best;};
+  let root=g.legal();if(root.length===1)return root[0];
+  root.sort((x,y)=>orderScore(g,y)-orderScore(g,x));
+  if(level<3&&!forHint){// scored root with noise
+    const depth=level===1?1:2,noise=level===1?14:3;let best=null,bv=-1e9;
+    for(const m of root){g.play(m);const v=-nm(depth-1,-1e9,1e9,1)+Math.random()*noise;g.undo();if(v>bv){bv=v;best=m;}}
+    return best;}
+  let best=root[0];
+  const maxD=forHint?(level===3?4:2):4;
+  try{for(let d=1;d<=maxD;d++){let a=-1e9,bm=null;
+      for(const m of root){g.play(m);const v=-nm(d-1,-1e9,-a,1);g.undo();if(v>a){a=v;bm=m;}}
+      best=bm;root=[bm,...root.filter(x=>x!==bm)];if(a>9000)break;}}
+  catch(e){if(e!==ABORT)throw e;while(g.hist.length>base)g.undo();}
+  return best;}
+
+// ================= UI =================
+const $=id=>document.getElementById(id);
+const SZ=50,S3=Math.sqrt(3);
+const cx=k=>SZ*1.5*qOf(k),cy=k=>SZ*S3*(rOf(k)+qOf(k)/2);
+const hexPts=(x,y,s)=>{let p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i;p.push((x+s*Math.cos(a)).toFixed(1)+','+(y+s*Math.sin(a)).toFixed(1));}return p.join(' ');};
+const pname=id=>(id[0]==='w'?'White ':'Black ')+NAME[id[1]]+(id.length>2?' '+id.slice(2):'');
+const st={g:null,human:'w',level:2,sel:null,targets:[],last:null,hint:null,busy:false,over:null,log:[],reps:new Map(),repStack:[]};
+
+function load(){try{const s=JSON.parse(localStorage.getItem('hive-ai-settings')||'{}');if(s.side)$('side').value=s.side;if(s.level)$('level').value=s.level;$('tourn').checked=!!s.tourn;}catch(e){}}
+function save(){try{localStorage.setItem('hive-ai-settings',JSON.stringify({side:$('side').value,level:$('level').value,tourn:$('tourn').checked}));}catch(e){}}
+
+function newGame(){save();st.g=new Game($('tourn').checked);st.human=$('side').value;st.level=+$('level').value;
+  Object.assign(st,{sel:null,targets:[],last:null,hint:null,busy:false,over:null,log:[],reps:new Map(),repStack:[]});
+  $('aiName').textContent='AI — '+(st.human==='w'?'Black':'White');$('meName').textContent='You — '+(st.human==='w'?'White':'Black');
+  say(st.human==='w'?'Your move. Pick a piece from your hand below to place it.':'The AI moves first…');explain('');render();aiMaybe();}
+
+function say(t,cls){const s=$('status');s.textContent=t;s.className=cls||'';}
+function explain(t){$('explain').textContent=t;}
+
+function describe(m,id){const g=st.g;if(m.t==='pass')return 'passes (no legal move)';
+  const s=g.board.get(m.to);let rel='';
+  if(s.length>1)rel=' onto '+pname(s[s.length-2]);
+  else{const ns=D.map(d=>m.to+d).filter(k=>g.board.has(k)).map(k=>g.top(k));const q=ns.find(x=>x[1]==='Q');const n=q||ns[0];if(n)rel=' next to '+pname(n);}
+  return (m.t==='p'?'places ':'moves ')+NAME[id[1]]+(id.length>2?' '+id.slice(2):'')+rel;}
+
+function apply(m){const g=st.g,c=g.turn;g.play(m);const k=g.key();st.reps.set(k,(st.reps.get(k)||0)+1);st.repStack.push(k);
+  st.log.push((c==='w'?'White ':'Black ')+describe(m,m.id||''));st.last=m;st.sel=null;st.targets=[];st.hint=null;
+  const r=g.result();if(r)st.over=r==='draw'?'draw':r;else if(st.reps.get(k)>=3)st.over='rep';}
+
+function undoOne(){const g=st.g;if(!g.hist.length)return false;g.undo();const k=st.repStack.pop();st.reps.set(k,st.reps.get(k)-1);st.log.pop();return true;}
+function doUndo(){if(st.busy)return;const g=st.g;if(!g.hist.length)return;
+  undoOne();while(g.turn!==st.human&&g.hist.length)undoOne();
+  st.over=null;st.sel=null;st.targets=[];st.hint=null;st.last=g.hist[g.hist.length-1]||null;
+  say('Move taken back. Your turn.');explain('');render();aiMaybe();}
+
+function aiMaybe(){const g=st.g;if(st.over||g.turn===st.human)return humanCheck();
+  st.busy=true;$('think').style.display='block';render();
+  setTimeout(()=>{const m=think(g,st.level,false);apply(m);st.busy=false;$('think').style.display='none';
+    if(!st.over){say(m.t==='pass'?'The AI had no legal move and passed. Your turn.':'Your turn.');}
+    render();humanCheck();},60);}
+
+function humanCheck(){const g=st.g;if(st.over){endMsg();return;}if(g.turn!==st.human)return;
+  const ms=g.legal();if(ms[0].t==='pass'){say('You have no legal move, so you pass.','warn');apply(ms[0]);render();setTimeout(aiMaybe,700);return;}
+  if(g.queen[st.human]<0&&g.placed[st.human]===3){say('This is your 4th placement: you must place your Queen Bee now.','warn');}
+  render();}
+
+function endMsg(){const o=st.over;let t,s;
+  if(o==='draw'){t='Draw!';s='Both Queens were surrounded at once.';}
+  else if(o==='rep'){t='Draw';s='The same position occurred three times.';}
+  else if(o===st.human){t='You win! 🎉';s='The AI’s Queen is surrounded.';}
+  else{t='The AI wins';s='Your Queen is surrounded. Try Undo, or start a new game.';}
+  $('over').innerHTML=t+'<small>'+s+'</small>';$('over').style.display='block';say(t+' — '+s,o===st.human?'ok':'warn');}
+
+const BLURB={Q:'Queen Bee: slides one space.',B:'Beetle: one space in any direction, may climb on top of pieces.',G:'Grasshopper: jumps straight over a line of pieces.',S:'Spider: exactly 3 slides around the hive, no backtracking.',A:'Soldier Ant: slides any distance around the hive.'};
+
+function clickHand(t){const g=st.g;if(st.busy||st.over||g.turn!==st.human)return;
+  if(g.hand[st.human][t]<=0)return;
+  if(!g.placeTypes(st.human).includes(t)){
+    explain(g.queen[st.human]<0&&g.placed[st.human]===3?'You must place your Queen Bee on this turn — it’s your 4th placement.':'Tournament rule: the Queen can’t be placed on your first turn.');return;}
+  if(st.sel&&st.sel.hand===t){st.sel=null;st.targets=[];render();return;}
+  st.sel={hand:t};st.targets=g.placeCells(st.human);st.hint=null;
+  explain(BLURB[t]+' Green spaces show where it can be placed: touching your pieces, not touching the enemy’s.');render();}
+
+function clickPiece(k){const g=st.g;if(st.busy||st.over||g.turn!==st.human)return;
+  const id=g.top(k);if(st.sel&&st.sel.key===k){st.sel=null;st.targets=[];render();return;}
+  if(id[0]!==st.human){explain('That’s the AI’s piece ('+pname(id)+').');return;}
+  if(g.queen[st.human]<0){explain('You can’t move pieces until your Queen Bee is on the board — place pieces from your hand instead.');return;}
+  if(g.pinned(k)){st.sel=null;st.targets=[];explain('This '+NAME[id[1]]+' is pinned: lifting it would split the hive in two (One Hive rule).');render();return;}
+  const ds=g.dests(k);st.sel={key:k};st.targets=ds;st.hint=null;
+  explain(ds.length?BLURB[id[1]]:'This '+NAME[id[1]]+' has nowhere to go — it’s blocked (it can’t squeeze through narrow gaps: Freedom to Move rule).');render();}
+
+function clickTarget(k){const g=st.g;if(!st.sel)return;
+  const m=st.sel.hand?{t:'p',p:st.sel.hand,to:k}:{t:'m',from:st.sel.key,to:k};
+  apply(m);explain('');render();if(st.over){endMsg();return;}setTimeout(aiMaybe,250);}
+
+function doHint(){const g=st.g;if(st.busy||st.over||g.turn!==st.human)return;
+  st.busy=true;say('Thinking of a hint…');setTimeout(()=>{const m=think(g,Math.max(2,st.level),true);st.busy=false;
+    if(m.t==='pass'){say('No legal move.');return;}
+    st.hint=m;st.sel=m.t==='p'?{hand:m.p}:{key:m.from};st.targets=m.t==='p'?g.placeCells(st.human):g.dests(m.from);
+    const what=m.t==='p'?'Place a '+NAME[m.p]:'Move your '+NAME[g.top(m.from)[1]];
+    say('Hint: '+what+' to the blue space.','ok');explain('Click the blue space to play it, or pick something else.');render();},40);}
+
+// ---- drawing ----
+function tileSVG(id,x,y,extra){const w=id[0]==='w';
+  return `<g transform="translate(${x},${y})" ${extra||''}><polygon points="${hexPts(0,0,SZ*.92)}" fill="url(#${w?'tw':'tb'})" stroke="${w?'#8b7d5e':'#000'}" stroke-width="3" stroke-linejoin="round" filter="url(#sh)"/>
+  <polygon points="${hexPts(0,0,SZ*.78)}" fill="none" stroke="${w?'#fff':'#55555c'}" stroke-opacity=".7" stroke-width="2"/>
+  <use href="#g-${id[1]}" x="${-SZ*.62}" y="${-SZ*.62}" width="${SZ*1.24}" height="${SZ*1.24}"/></g>`;}
+
+function render(){const g=st.g;if(!g)return;let o='';
+  const keys=[...g.board.keys()];let xs=[0],ys=[0];
+  for(const k of keys)for(const d of [0,...D]){xs.push(cx(k+d));ys.push(cy(k+d));}
+  let x0=Math.min(...xs)-SZ*1.4,x1=Math.max(...xs)+SZ*1.4,y0=Math.min(...ys)-SZ*1.4,y1=Math.max(...ys)+SZ*1.4;
+  const mw=SZ*11,mh=SZ*9;if(x1-x0<mw){const c=(x0+x1)/2;x0=c-mw/2;x1=c+mw/2;}if(y1-y0<mh){const c=(y0+y1)/2;y0=c-mh/2;y1=c+mh/2;}
+  $('board').setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`);
+  // last move marks
+  if(st.last&&st.last.t==='m')o+=`<polygon points="${hexPts(cx(st.last.from),cy(st.last.from),SZ*.9)}" fill="none" stroke="var(--honey)" stroke-width="4" stroke-dasharray="6 6"/>`;
+  // pieces
+  for(const k of keys){const s=g.board.get(k),x=cx(k),y=cy(k),L=s.length;
+    for(let i=0;i<L-1;i++){const off=(L-1-i)*7;o+=tileSVG(s[i],x+off,y-off);}
+    const top=s[L-1];const under=L>1?' — on top of '+s.slice(0,-1).reverse().map(pname).join(', '):'';
+    o+=`<g class="pc" data-k="${k}">${tileSVG(top,x,y)}<title>${pname(top)}${under}</title>`;
+    if(L>1)o+=`<circle cx="${x+SZ*.55}" cy="${y-SZ*.55}" r="15" fill="var(--honey)" stroke="#000" stroke-width="2"/><text x="${x+SZ*.55}" y="${y-SZ*.55+6}" text-anchor="middle" font-size="18" font-weight="700" fill="#231800">${L}</text>`;
+    o+='</g>';
+    if(st.last&&st.last.t!=='pass'&&st.last.to===k)o+=`<polygon points="${hexPts(x,y,SZ*.97)}" fill="none" stroke="var(--honey)" stroke-width="5" pointer-events="none"/>`;
+    if(st.sel&&st.sel.key===k)o+=`<polygon points="${hexPts(x,y,SZ*.97)}" fill="none" stroke="var(--hint)" stroke-width="6" pointer-events="none"/>`;}
+  // targets
+  for(const k of st.targets){const ih=st.hint&&st.hint.to===k;const occ=g.board.has(k);
+    o+=`<g class="tg${ih?' hint':''}" data-t="${k}"><polygon points="${hexPts(cx(k),cy(k),SZ*.86)}" ${occ?'style="fill:color-mix(in srgb,var(--ok) 30%,transparent)"':''}/><title>${occ?'Climb here':'Go here'}</title></g>`;}
+  $('layer').innerHTML=o;
+  // hands
+  const ai=opp(st.human);hand('meHand',st.human,true);hand('aiHand',ai,false);
+  qbar('meQbar','meQ',st.human);qbar('aiQbar','aiQ',ai);
+  $('undo').disabled=st.busy||!g.hist.length;$('hintb').disabled=st.busy||!!st.over||g.turn!==st.human;
+  if(!st.over)$('over').style.display='none';
+  $('log').innerHTML=st.log.map((t,i)=>`<li><span class="n">${i+1}.</span>${t.replace(/[<>&]/g,'')}</li>`).join('');
+  $('log').scrollTop=1e6;}
+
+function hand(el,c,mine){const g=st.g,allowed=mine&&g.turn===c&&!st.busy&&!st.over?g.placeTypes(c):[];
+  $(el).innerHTML=['Q','B','G','S','A'].map(t=>{const n=g.hand[c][t];const cls=n<=0?'gone':(mine&&!allowed.includes(t)?'off':'');
+    const sel=st.sel&&st.sel.hand===t&&mine?' sel':'';
+    return `<button class="tile ${cls}${sel}" ${mine?`data-h="${t}"`:'tabindex="-1"'} title="${NAME[t]}${n?' — '+n+' in hand':' — all placed'}" aria-label="${NAME[t]}, ${n} in hand">
+      <svg viewBox="-55 -50 110 100"><polygon points="${hexPts(0,0,46)}" fill="url(#${c==='w'?'tw':'tb'})" stroke="${c==='w'?'#8b7d5e':'#000'}" stroke-width="3"/><use href="#g-${t}" x="-30" y="-30" width="60" height="60"/></svg><span class="n">×${n}</span></button>`;}).join('');}
+
+function qbar(bar,lab,c){const n=st.g.surr(c);$(bar).innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+  $(lab).textContent=st.g.queen[c]<0?'Queen in hand':'Queen surrounded '+n+'/6';}
+
+// ---- events ----
+$('board').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){clickTarget(+t.dataset.t);return;}
+  const p=e.target.closest('[data-k]');if(p){clickPiece(+p.dataset.k);return;}
+  if(st.sel){st.sel=null;st.targets=[];st.hint=null;explain('');render();}});
+$('meHand').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)clickHand(b.dataset.h);});
+$('newg').addEventListener('click',()=>{if(!st.busy)newGame();});
+$('undo').addEventListener('click',doUndo);
+$('hintb').addEventListener('click',doHint);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.sel){st.sel=null;st.targets=[];st.hint=null;explain('');render();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();doUndo();}});
+['side','level','tourn'].forEach(id=>$(id).addEventListener('change',()=>{save();if(id==='level')st.level=+$('level').value;
+  if(id!=='level')say('Settings changed — press New game to apply.');}));
+load();newGame();
+window.__hive={Game,think,st};
+}
+</script>
+</body>
+</html>
