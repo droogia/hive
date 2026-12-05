@@ -5,7 +5,7 @@ It's one self-contained HTML file: nothing to install, no server needed.
 
 **Live:** https://droogia.github.io/hive/
 
-**Version:** v1.0
+**Version:** v1.1
 
 ## Features
 
@@ -25,6 +25,8 @@ c) AI opponent: Easy / Medium / Hard (negamax with alpha-beta, iterative deepeni
 
 d) Undo (also Ctrl+Z), move log in plain English, Queen-surround counters
 
+e) Faint infinite hex grid under the board; theme switch Auto / Light / Dark (remembered)
+
 ## Usage
 
 Open `hive.html` in a browser (or use the Live link). `index.html` only redirects to `hive.html` for GitHub Pages.
@@ -40,4 +42,5 @@ Click a piece in your hand to place it, or one of your pieces on the board to mo
 
 ## Changelog
 
+- **v1.1** (2026-12-05): faint hex grid filling the visible board area; Light/Dark/Auto theme button.
 - **v1.0** (2026-12-05): first release.
